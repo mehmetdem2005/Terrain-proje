@@ -1,0 +1,32 @@
+; Engine configuration file.
+; Godot 4.6.2 - Mobile renderer sandbox + Terrain3D heightmap pipeline
+
+config_version=5
+
+[application]
+
+config/name="Terrain-proje"
+config/description="Yarimada heightmap -> Terrain3D (mobile renderer, chunked .res regions)"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.6", "Mobile")
+config/icon="res://icon.png"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
+
+[filesystem]
+
+import/blender/enabled=false
+
+[layer_names]
+
+3d_physics/layer_1="Environment"
+3d_physics/layer_2="Player"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/use_physical_light_units=false

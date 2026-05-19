@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Terrain3DAssets" path="res://assets/terrain3d_assets.res" id="1_ig7tw"]
+
+[sub_resource type="Gradient" id="Gradient_0xm2m"]
+offsets = PackedFloat32Array(0.2, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_h2yge"]
+noise_type = 2
+frequency = 0.03
+cellular_jitter = 3.0
+cellular_return_type = 0
+domain_warp_enabled = true
+domain_warp_type = 1
+domain_warp_amplitude = 50.0
+domain_warp_fractal_type = 2
+domain_warp_fractal_lacunarity = 1.5
+domain_warp_fractal_gain = 1.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_1bvp3"]
+noise = SubResource("FastNoiseLite_h2yge")
+color_ramp = SubResource("Gradient_0xm2m")
+seamless = true
+
+[sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_lquwl"]
+_shader_parameters = {
+&"bias_distance": null,
+&"blend_sharpness": null,
+&"depth_blur": null,
+&"enable_macro_variation": null,
+&"enable_projection": null,
+&"flat_terrain_normals": null,
+&"macro_variation1": null,
+&"macro_variation2": null,
+&"macro_variation_slope": null,
+&"mipmap_bias": null,
+&"noise1_angle": null,
+&"noise1_offset": null,
+&"noise1_scale": null,
+&"noise2_scale": null,
+&"noise_texture": SubResource("NoiseTexture2D_1bvp3"),
+&"projection_threshold": null
+}
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7mycd"]
+
+[sub_resource type="Sky" id="Sky_272bh"]
+sky_material = SubResource("ProceduralSkyMaterial_7mycd")
+
+[sub_resource type="Environment" id="Environment_5vw27"]
+background_mode = 2
+sky = SubResource("Sky_272bh")
+
+[node name="World" type="Node3D" unique_id=1113875686]
+
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=1537482359]
+data_directory = "res://terrain_data"
+material = SubResource("Terrain3DMaterial_lquwl")
+assets = ExtResource("1_ig7tw")
+vertex_spacing = 1.5948963
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=137655334]
+transform = Transform3D(1, 0, 0, 0, 0.91381156, 0.40613848, 0, -0.40613848, 0.91381156, 1000, 400, 1900)
+current = true
+far = 8000.0
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1366730555]
+transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1866240508]
+environment = SubResource("Environment_5vw27")
