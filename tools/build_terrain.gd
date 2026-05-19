@@ -138,19 +138,52 @@ func _build() -> bool:
 	for i in 2:
 		await process_frame
 
-	# 7. Camera, sun and environment so the sandbox is viewable.
+	# Free the build-phase terrain (it holds all 9 regions in memory).
+	root.remove_child(world)
+	world.free()
+	for i in 2:
+		await process_frame
+
+	# 7. Compose the runtime scene. A FRESH Terrain3D with NO
+	#    data_directory -> it does NOT auto-load all chunks. The
+	#    TerrainStreamer loads/frees region .res files on demand.
+	var scene_root := Node3D.new()
+	scene_root.name = "World"
+
+	var rt := Terrain3D.new()
+	rt.name = "Terrain3D"
+	scene_root.add_child(rt)
+	root.add_child(scene_root)
+	for i in 5:
+		await process_frame
+	rt.change_region_size(REGION_SIZE)
+	rt.vertex_spacing = MAP_METERS / float(w)
+	rt.assets = load(ASSETS_PATH)
+	# data_directory deliberately left empty (no auto-load).
+
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.far = 8000.0
-	world.add_child(cam)
+	cam.set_script(load("res://tools/fly_camera.gd"))
+	scene_root.add_child(cam)
 	cam.position = Vector3(MAP_METERS * 0.5, MAX_HEIGHT * 2.0, MAP_METERS * 0.5 + 900.0)
 	cam.look_at(Vector3(MAP_METERS * 0.5, 0.0, MAP_METERS * 0.5))
+
+	var streamer := Node.new()
+	streamer.name = "TerrainStreamer"
+	streamer.set_script(load("res://tools/terrain_streamer.gd"))
+	scene_root.add_child(streamer)
+	streamer.terrain = rt
+	streamer.camera = cam
+	streamer.data_directory = DATA_DIR
+	streamer.region_size = REGION_SIZE
+	streamer.load_radius = 1
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
 	sun.shadow_enabled = true
-	world.add_child(sun)
+	scene_root.add_child(sun)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -159,13 +192,14 @@ func _build() -> bool:
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
-	world.add_child(we)
+	scene_root.add_child(we)
 
-	# 8. Pack the scene. data_directory + assets stay EXTERNAL.
-	for child in world.get_children():
-		child.owner = world
+	# 8. Pack the scene. Chunk data streams from DATA_DIR at runtime;
+	#    nothing is embedded. Assets stay EXTERNAL.
+	for child in scene_root.get_children():
+		child.owner = scene_root
 	var packed := PackedScene.new()
-	if packed.pack(world) != OK:
+	if packed.pack(scene_root) != OK:
 		push_error("Failed to pack scene")
 		return false
 	if ResourceSaver.save(packed, SCENE_PATH) != OK:
