@@ -1,82 +1,40 @@
 [gd_scene format=3]
 
-[ext_resource type="Terrain3DAssets" path="res://assets/terrain3d_assets.res" id="1_h2yge"]
-[ext_resource type="Script" path="res://tools/fly_camera.gd" id="2_1bvp3"]
-[ext_resource type="Script" path="res://tools/terrain_streamer.gd" id="3_lquwl"]
+[ext_resource type="Terrain3DMaterial" path="res://assets/terrain3d_material.res" id="1_h2yge"]
+[ext_resource type="Terrain3DAssets" path="res://assets/terrain3d_assets.res" id="2_1bvp3"]
+[ext_resource type="Script" path="res://tools/fly_camera.gd" id="3_lquwl"]
 
-[sub_resource type="Gradient" id="Gradient_7mycd"]
-offsets = PackedFloat32Array(0.2, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7mycd"]
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_272bh"]
-noise_type = 2
-frequency = 0.03
-cellular_jitter = 3.0
-cellular_return_type = 0
-domain_warp_enabled = true
-domain_warp_type = 1
-domain_warp_amplitude = 50.0
-domain_warp_fractal_type = 2
-domain_warp_fractal_lacunarity = 1.5
-domain_warp_fractal_gain = 1.0
+[sub_resource type="Sky" id="Sky_272bh"]
+sky_material = SubResource("ProceduralSkyMaterial_7mycd")
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5vw27"]
-noise = SubResource("FastNoiseLite_272bh")
-color_ramp = SubResource("Gradient_7mycd")
-seamless = true
-
-[sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_kek77"]
-_shader_parameters = {
-&"bias_distance": null,
-&"blend_sharpness": null,
-&"depth_blur": null,
-&"enable_macro_variation": null,
-&"enable_projection": null,
-&"flat_terrain_normals": null,
-&"macro_variation1": null,
-&"macro_variation2": null,
-&"macro_variation_slope": null,
-&"mipmap_bias": null,
-&"noise1_angle": null,
-&"noise1_offset": null,
-&"noise1_scale": null,
-&"noise2_scale": null,
-&"noise_texture": SubResource("NoiseTexture2D_5vw27"),
-&"projection_threshold": null
-}
-
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_4c57u"]
-
-[sub_resource type="Sky" id="Sky_efxa6"]
-sky_material = SubResource("ProceduralSkyMaterial_4c57u")
-
-[sub_resource type="Environment" id="Environment_dg77c"]
+[sub_resource type="Environment" id="Environment_5vw27"]
 background_mode = 2
-sky = SubResource("Sky_efxa6")
+sky = SubResource("Sky_272bh")
 
-[node name="World" type="Node3D" unique_id=291955600]
+[node name="World" type="Node3D" unique_id=1079205740]
 
-[node name="Terrain3D" type="Terrain3D" parent="." unique_id=275952602]
-material = SubResource("Terrain3DMaterial_kek77")
-assets = ExtResource("1_h2yge")
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=108136488]
+data_directory = "res://terrain_data"
+material = ExtResource("1_h2yge")
+assets = ExtResource("2_1bvp3")
+collision_mode = 0
+mesh_lods = 5
 vertex_spacing = 1.5948963
+cast_shadows = 0
+gi_mode = 0
+cull_margin = 16.0
 top_level = true
 metadata/_edit_lock_ = true
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=669217703]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1357230805]
 transform = Transform3D(1, 0, 0, 0, 0.91381156, 0.40613848, 0, -0.40613848, 0.91381156, 1000, 400, 1900)
 current = true
-far = 8000.0
-script = ExtResource("2_1bvp3")
-
-[node name="TerrainStreamer" type="Node" parent="." unique_id=1717976838 node_paths=PackedStringArray("terrain", "camera")]
 script = ExtResource("3_lquwl")
-terrain = NodePath("../Terrain3D")
-camera = NodePath("../Camera3D")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1711064011]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1002282954]
 transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 0, 0)
-shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1724873122]
-environment = SubResource("Environment_dg77c")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=285619434]
+environment = SubResource("Environment_5vw27")

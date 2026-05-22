@@ -11,6 +11,7 @@ const DATA_DIR       := "res://terrain_data"
 const ASSETS_DIR     := "res://assets"
 const ALBEDO_PATH    := "res://assets/temp_albedo.res"
 const ASSETS_PATH    := "res://assets/terrain3d_assets.res"
+const MATERIAL_PATH  := "res://assets/terrain3d_material.res"
 const SCENE_PATH     := "res://main.tscn"
 
 # --- User requirements -------------------------------------------------
@@ -144,9 +145,10 @@ func _build() -> bool:
 	for i in 2:
 		await process_frame
 
-	# 7. Compose the runtime scene. A FRESH Terrain3D with NO
-	#    data_directory -> it does NOT auto-load all chunks. The
-	#    TerrainStreamer loads/frees region .res files on demand.
+	# 7. Compose the runtime scene tuned for MAXIMUM FPS.
+	#    Terrain3D draws a fixed-cost clipmap whose cost is independent of
+	#    how many regions are loaded, so all chunks load once via
+	#    data_directory (no streaming, no per-frame texture-array rebuilds).
 	var scene_root := Node3D.new()
 	scene_root.name = "World"
 
@@ -156,33 +158,54 @@ func _build() -> bool:
 	root.add_child(scene_root)
 	for i in 5:
 		await process_frame
+
 	rt.change_region_size(REGION_SIZE)
-	rt.vertex_spacing = MAP_METERS / float(w)
+	rt.vertex_spacing = MAP_METERS / float(w)  # ~1.5949, locks 2 km extent
+
+	# Cheap material: FLAT background (no procedural noise), no dual scaling.
+	# Saved EXTERNAL and re-loaded so it serializes as an ExtResource
+	# instead of an embedded sub-resource with a NoiseTexture2D.
+	var mat := Terrain3DMaterial.new()
+	mat.world_background = 1   # FLAT (NONE=0, FLAT=1, NOISE=2)
+	mat.dual_scaling = false
+	mat.auto_shader = true
+	mat.texture_filtering = 0  # LINEAR
+	if ResourceSaver.save(mat, MATERIAL_PATH) != OK:
+		push_error("Failed to save material")
+		return false
+	rt.material = load(MATERIAL_PATH)
 	rt.assets = load(ASSETS_PATH)
-	# data_directory deliberately left empty (no auto-load).
+
+	# FPS levers: kill shadows, GI and collision; fewer LODs; tight cull.
+	rt.cast_shadows = 0     # RenderingServer.SHADOW_CASTING_SETTING_OFF
+	rt.gi_mode = 0          # GeometryInstance3D.GI_MODE_DISABLED
+	rt.collision_mode = 0   # Terrain3DCollision.DISABLED
+	rt.mesh_lods = 5
+	rt.cull_margin = 16.0
+
+	# Load all regions ONCE (set last, after final config).
+	rt.data_directory = DATA_DIR
+	for i in 5:
+		await process_frame
+	if rt.data == null or rt.data.get_region_count() != 9:
+		push_error("Expected 9 regions loaded, got %s" % [
+			rt.data.get_region_count() if rt.data else "no data"])
+		return false
+	print("Runtime terrain: %d regions loaded once (no streaming)" % rt.data.get_region_count())
 
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
-	cam.far = 8000.0
+	cam.current = true
+	cam.far = 4000.0
 	cam.set_script(load("res://tools/fly_camera.gd"))
 	scene_root.add_child(cam)
 	cam.position = Vector3(MAP_METERS * 0.5, MAX_HEIGHT * 2.0, MAP_METERS * 0.5 + 900.0)
 	cam.look_at(Vector3(MAP_METERS * 0.5, 0.0, MAP_METERS * 0.5))
 
-	var streamer := Node.new()
-	streamer.name = "TerrainStreamer"
-	streamer.set_script(load("res://tools/terrain_streamer.gd"))
-	scene_root.add_child(streamer)
-	streamer.terrain = rt
-	streamer.camera = cam
-	streamer.data_directory = DATA_DIR
-	streamer.region_size = REGION_SIZE
-	streamer.load_radius = 1
-
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-45.0, -30.0, 0.0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	scene_root.add_child(sun)
 
 	var env := Environment.new()
@@ -194,8 +217,8 @@ func _build() -> bool:
 	we.environment = env
 	scene_root.add_child(we)
 
-	# 8. Pack the scene. Chunk data streams from DATA_DIR at runtime;
-	#    nothing is embedded. Assets stay EXTERNAL.
+	# 8. Pack the scene. Region data loads from DATA_DIR at startup;
+	#    material + assets stay EXTERNAL (ExtResource).
 	for child in scene_root.get_children():
 		child.owner = scene_root
 	var packed := PackedScene.new()
